@@ -4,7 +4,6 @@ use std::borrow::ToOwned;
 use std::collections::hash_set;
 use std::collections::{HashMap, HashSet};
 use std::iter::{FromIterator, IntoIterator};
-use std::usize;
 
 use sxd_document_no_unsafe::NsStr;
 use sxd_document_no_unsafe::QName;
@@ -713,7 +712,9 @@ mod test {
         let doc = package.as_document();
 
         let parent = doc.create_element("parent");
-        let children: Vec<_> = (0..4).map(|i| doc.create_element(format!("c{i}").as_str())).collect();
+        let children: Vec<_> = (0..4)
+            .map(|i| doc.create_element(format!("c{i}").as_str()))
+            .collect();
         doc.root().append_child(parent);
         for &child in &children {
             parent.append_child(child);
@@ -733,7 +734,9 @@ mod test {
         let doc = package.as_document();
 
         let parent = doc.create_element("parent");
-        let children: Vec<_> = (0..4).map(|i| doc.create_element(format!("c{i}").as_str())).collect();
+        let children: Vec<_> = (0..4)
+            .map(|i| doc.create_element(format!("c{i}").as_str()))
+            .collect();
         doc.root().append_child(parent);
         for &child in &children {
             parent.append_child(child);
@@ -741,7 +744,10 @@ mod test {
 
         let nodes = nodeset![children[3], children[1]];
 
-        assert_eq!(vec![into_node(children[1]), into_node(children[3])], nodes.document_order());
+        assert_eq!(
+            vec![into_node(children[1]), into_node(children[3])],
+            nodes.document_order()
+        );
         assert_eq!(Some(into_node(children[1])), nodes.document_order_first());
     }
 
@@ -830,7 +836,10 @@ mod test {
 
         let nodes = nodeset![second, first];
 
-        assert_eq!(vec![into_node(first), into_node(second)], nodes.document_order());
+        assert_eq!(
+            vec![into_node(first), into_node(second)],
+            nodes.document_order()
+        );
         assert_eq!(Some(into_node(first)), nodes.document_order_first());
     }
 

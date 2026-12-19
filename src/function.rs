@@ -415,7 +415,7 @@ impl Function for Substring {
             let len = args.pop_number()?;
             round_ties_to_positive_infinity(len)
         } else {
-            ::std::f64::INFINITY
+            f64::INFINITY
         };
 
         let start = args.pop_number()?;
@@ -668,7 +668,7 @@ pub fn register_core_functions(context: &mut context::Context<'_>) {
 #[cfg(test)]
 mod test {
     use std::borrow::ToOwned;
-    use std::{f64, fmt};
+    use std::fmt;
 
     use sxd_document_no_unsafe::Package;
 
