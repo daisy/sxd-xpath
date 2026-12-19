@@ -411,12 +411,29 @@ impl<'d> Nodeset<'d> {
             return Some(node.clone());
         }
 
+        if let Some(parent) = self.parent_of_siblings() {
+            return parent
+                .children()
+                .into_iter()
+                .find(|child| self.nodes.contains(child));
+        }
+
         let order = DocOrder::new(node.document());
 
         self.nodes.iter().min_by_key(|n| order.order_of(n)).cloned()
     }
 
     pub fn document_order(&self) -> Vec<Node<'d>> {
+        if self.nodes.len() > 1
+            && let Some(parent) = self.parent_of_siblings()
+        {
+            return parent
+                .children()
+                .into_iter()
+                .filter(|child| self.nodes.contains(child))
+                .collect();
+        }
+
         let mut nodes: Vec<_> = self.iter().collect();
         if nodes.len() == 1 {
             return nodes;
@@ -430,6 +447,26 @@ impl<'d> Nodeset<'d> {
         let order = DocOrder::new(doc);
         nodes.sort_by_key(|n| order.order_of(n));
         nodes
+    }
+
+    /// If all the nodes are children of the same parent (as from `*` or `text()`), that parent.
+    ///
+    /// The parent's children are in document order, so walking them puts the nodes in order much faster
+    /// than `DocOrder`, which numbers every node in the document. Attributes and namespaces are not
+    /// children of their parent, so a nodeset with one of them returns `None`.
+    fn parent_of_siblings(&self) -> Option<Node<'d>> {
+        let is_child = |node: &Node<'d>| !matches!(node, Node::Attribute(_) | Node::Namespace(_));
+        let mut nodes = self.nodes.iter();
+        let first = nodes.next()?;
+        if !is_child(first) {
+            return None;
+        }
+        let parent = first.parent()?;
+        if nodes.all(|node| is_child(node) && node.parent().as_ref() == Some(&parent)) {
+            Some(parent)
+        } else {
+            None
+        }
     }
 }
 
@@ -667,6 +704,134 @@ mod test {
         let nodes = nodeset![child, attr];
 
         assert_eq!(Some(attr.into()), nodes.document_order_first());
+    }
+
+    /// Siblings (as from `*`) are put in the order of their parent's children, whatever order they were added in.
+    #[test]
+    fn sibling_elements_are_in_document_order() {
+        let package = Package::new();
+        let doc = package.as_document();
+
+        let parent = doc.create_element("parent");
+        let children: Vec<_> = (0..4).map(|i| doc.create_element(format!("c{i}").as_str())).collect();
+        doc.root().append_child(parent);
+        for &child in &children {
+            parent.append_child(child);
+        }
+
+        let nodes = nodeset![children[2], children[0], children[3], children[1]];
+
+        let expected: Vec<Node<'_>> = children.iter().map(|&c| into_node(c)).collect();
+        assert_eq!(expected, nodes.document_order());
+        assert_eq!(Some(into_node(children[0])), nodes.document_order_first());
+    }
+
+    /// Only the siblings in the nodeset are returned (e.g., `*[position() > 1]`), in document order.
+    #[test]
+    fn some_of_the_siblings_are_in_document_order() {
+        let package = Package::new();
+        let doc = package.as_document();
+
+        let parent = doc.create_element("parent");
+        let children: Vec<_> = (0..4).map(|i| doc.create_element(format!("c{i}").as_str())).collect();
+        doc.root().append_child(parent);
+        for &child in &children {
+            parent.append_child(child);
+        }
+
+        let nodes = nodeset![children[3], children[1]];
+
+        assert_eq!(vec![into_node(children[1]), into_node(children[3])], nodes.document_order());
+        assert_eq!(Some(into_node(children[1])), nodes.document_order_first());
+    }
+
+    /// Text and element siblings are ordered together.
+    #[test]
+    fn text_and_element_siblings_are_in_document_order() {
+        let package = Package::new();
+        let doc = package.as_document();
+
+        let parent = doc.create_element("parent");
+        let text1 = doc.create_text("one");
+        let element = doc.create_element("two");
+        let text2 = doc.create_text("three");
+        doc.root().append_child(parent);
+        parent.append_child(text1);
+        parent.append_child(element);
+        parent.append_child(text2);
+
+        let nodes = nodeset![text2, element, text1];
+
+        assert_eq!(
+            vec![into_node(text1), into_node(element), into_node(text2)],
+            nodes.document_order()
+        );
+        assert_eq!(Some(into_node(text1)), nodes.document_order_first());
+    }
+
+    /// Nodes with different parents are not siblings: they are ordered by walking the whole document.
+    #[test]
+    fn nodes_with_different_parents_are_in_document_order() {
+        let package = Package::new();
+        let doc = package.as_document();
+
+        let parent = doc.create_element("parent");
+        let a = doc.create_element("a");
+        let grandchild = doc.create_element("grandchild");
+        let b = doc.create_element("b");
+        doc.root().append_child(parent);
+        parent.append_child(a);
+        a.append_child(grandchild);
+        parent.append_child(b);
+
+        let nodes = nodeset![b, grandchild, a];
+
+        assert_eq!(
+            vec![into_node(a), into_node(grandchild), into_node(b)],
+            nodes.document_order()
+        );
+        assert_eq!(Some(into_node(a)), nodes.document_order_first());
+    }
+
+    /// An attribute is not a child of its element, so an attribute with the element's children is not a set of
+    /// siblings: the attribute still comes before the children.
+    #[test]
+    fn attribute_with_children_of_its_element_is_in_document_order() {
+        let package = Package::new();
+        let doc = package.as_document();
+
+        let parent = doc.create_element("parent");
+        let attr = parent.set_attribute_value("a", "v");
+        let child1 = doc.create_element("child1");
+        let child2 = doc.create_element("child2");
+        doc.root().append_child(parent);
+        parent.append_child(child1);
+        parent.append_child(child2);
+
+        let nodes = nodeset![child2, attr, child1];
+
+        assert_eq!(
+            vec![into_node(attr), into_node(child1), into_node(child2)],
+            nodes.document_order()
+        );
+    }
+
+    /// Siblings in a tree that is not attached to the document's root are also put in order.
+    #[test]
+    fn siblings_not_attached_to_the_root_are_in_document_order() {
+        let package = Package::new();
+        let doc = package.as_document();
+
+        let parent = doc.create_element("parent");
+        let first = doc.create_element("first");
+        let second = doc.create_element("second");
+        parent.append_child(first);
+        parent.append_child(second);
+
+        let nodes = nodeset![second, first];
+
+        assert_eq!(vec![into_node(first), into_node(second)], nodes.document_order());
+        assert_eq!(Some(into_node(first)), nodes.document_order_first());
     }
 
     #[test]
