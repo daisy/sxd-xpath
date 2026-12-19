@@ -2,7 +2,7 @@
 
 An XML XPath library in Rust, modified to support a `no-unsafe` flag and the sxd-document-no-unsafe XML library.
 
-[![Build Status](https://github.com/nsoiffer/sxd-xpath/workflows/Continuous%20integration/badge.svg)](https://github.com/nsoiffer/sxd-xpath/actions?query=branch%3Amaster)
+[![Build Status](https://github.com/daisy/sxd-xpath/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/daisy/sxd-xpath/actions/workflows/ci.yml?query=branch%3Amaster)
 [![Current Version](https://img.shields.io/crates/v/sxd-xpath-no-unsafe.svg)](https://crates.io/crates/sxd-xpath-no-unsafe)
 [![Documentation](https://docs.rs/sxd-xpath-no-unsafe/badge.svg)](https://docs.rs/sxd-xpath-no-unsafe/)
 
@@ -16,7 +16,7 @@ The project is broken into two crates:
 There are also scattered utilities for playing around at the command
 line.
 
-[sxd-document]: https://github.com/nsoiffer/sxd-document-no-unsafe/
+[sxd-document]: https://github.com/daisy/sxd-document/
 
 ## Goals
 
@@ -31,7 +31,7 @@ I have _not_ updated the documentation.
 
 ## Contributing
 
-1. Fork it (<https://github.com/nsoiffer/sxd-xpath-no-unsafe/fork>)
+1. Fork it (<https://github.com/daisy/sxd-xpath/fork>)
 2. Create your feature branch (`git checkout -b my-new-feature`)
 3. Add a failing test.
 4. Add code to pass the test.
