@@ -18,6 +18,7 @@ impl Parser {
 }
 
 #[derive(Debug, Snafu, Clone, PartialEq)]
+#[snafu(context(suffix(false)))]
 #[cfg_attr(test, snafu(visibility(pub(crate))))]
 pub enum Error {
     /// XPath was empty
