@@ -21,4 +21,4 @@ no-unsafe = ["sxd-document-no-unsafe/no-unsafe"]
 [dependencies]
 peresil = "0.3.0"
 sxd-document-no-unsafe = "0.4.1"
-snafu = "0.5.0"
+snafu = "0.9"

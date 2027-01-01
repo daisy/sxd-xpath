@@ -20,6 +20,7 @@ type XPathProgress<'a, T, E> = peresil::Progress<StringPoint<'a>, T, E>;
 pub type TokenResult = Result<Token, Error>;
 
 #[derive(Debug, Snafu, Copy, Clone, PartialEq)]
+#[snafu(context(suffix(false)))]
 #[cfg_attr(test, snafu(visibility(pub(crate))))]
 pub enum Error {
     /// expected a single or double quote

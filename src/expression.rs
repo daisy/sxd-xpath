@@ -12,6 +12,7 @@ use crate::nodeset::{Nodeset, OrderedNodes};
 use crate::{LiteralValue, OwnedPrefixedName, Value};
 
 #[derive(Debug, Snafu, Clone, PartialEq, Hash)]
+#[snafu(context(suffix(false)))]
 #[cfg_attr(test, snafu(visibility(pub(crate))))]
 pub enum Error {
     /// expression did not evaluate to a nodeset
